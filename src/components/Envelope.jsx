@@ -79,7 +79,10 @@ function CoverPrint({ content, config, side, guestName }) {
         </span>
       ) : null}
       {side === 'lower' && guestName ? (
-        <span className="cover-guest" style={{ top: `${config.guestY ?? 77.5}%` }}>
+        <span
+          className={`cover-guest${guestName.length > 36 ? ' cover-guest--long cover-guest--xlong' : guestName.length > 20 ? ' cover-guest--long' : ''}`}
+          style={{ top: `${config.guestY ?? 79}%` }}
+        >
           {content.guestPrefix ? <span className="cover-guest-prefix">{content.guestPrefix}</span> : null}
           <span className="cover-guest-name">{guestName}</span>
         </span>
