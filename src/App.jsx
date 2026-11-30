@@ -100,6 +100,8 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
       submittedAt: new Date().toISOString(),
     }
     await submitRsvpRecord(record, rsvpEndpoint)
+    if (window.ttq) window.ttq.track('CompleteRegistration', { content_name: 'RSVP' })
+    if (window.fbq) window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' })
     setSaved(record)
     setSubmitting(false)
     setModalOpen(false)

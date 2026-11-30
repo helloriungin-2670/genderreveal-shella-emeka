@@ -19,7 +19,7 @@
  */
 
 // Ganti dengan URL website undangan setelah deploy (tanpa garis miring di akhir)
-const BASE_URL_UNDANGAN = "https://shella-emeka.riungin.my.id";
+const BASE_URL_UNDANGAN = "https://genderreveal-shella-emeka.vercel.app";
 
 const SHEET_NAME = "Daftar Tamu";
 
