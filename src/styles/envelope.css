@@ -69,13 +69,16 @@
   text-shadow: 0 .45px #392c3557;
 }
 .cover-brand {
-  top: 6.4%;
-  font: 500 2.05cqw/1 "DM Sans", system-ui, sans-serif;
+  top: 6.6%;
+  font: 600 2.75cqw/1 "DM Sans", system-ui, sans-serif;
   letter-spacing: .16em;
-  opacity: .56;
+  opacity: .72;
   text-shadow: none;
 }
-.cover-initials { font: 400 7.2cqw/1 "Pinyon Script", Georgia, serif; }
+.cover-initials {
+  font: 400 10.2cqw/1 "Pinyon Script", Georgia, serif;
+  text-shadow: 0 .6px #392c353d;
+}
 .cover-brand-text,
 .cover-initials-text,
 .cover-subtitle-text,
@@ -84,32 +87,32 @@
   transform-origin: center center;
 }
 .cover-subtitle {
-  font: 600 2.05cqw/1.1 "DM Sans", system-ui, sans-serif;
-  letter-spacing: .24em;
+  font: 600 2.9cqw/1.15 "DM Sans", system-ui, sans-serif;
+  letter-spacing: .2em;
   text-transform: uppercase;
-  opacity: .76;
+  opacity: .86;
   text-shadow: none;
 }
 .cover-guest {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .9cqw;
-  padding: 1.5cqw 4.8cqw 1.7cqw;
-  border-top: 1px solid color-mix(in srgb, var(--cover-ink) 22%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--cover-ink) 22%, transparent);
+  gap: 1.1cqw;
+  padding: 1.8cqw 5.4cqw 2cqw;
+  border-top: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--cover-ink) 28%, transparent);
   text-shadow: none;
 }
 .cover-guest-prefix {
-  font: 500 1.85cqw/1 "DM Sans", system-ui, sans-serif;
+  font: 600 2.65cqw/1 "DM Sans", system-ui, sans-serif;
   letter-spacing: .16em;
   text-transform: uppercase;
-  opacity: .62;
+  opacity: .76;
 }
 .cover-guest-name {
-  font: 600 3.7cqw/1.08 "Cormorant Garamond", Georgia, serif;
+  font: 600 5.2cqw/1.1 "Cormorant Garamond", Georgia, serif;
   letter-spacing: .02em;
-  max-width: 58cqw;
+  max-width: 74cqw;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -164,7 +167,11 @@
     border-color: color-mix(in srgb, var(--cover-ink) 22%, transparent);
   }
 }
-.cover-date { font: 600 italic 3.05cqw/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .05em; }
+.cover-date {
+  font: 600 italic 4.2cqw/1 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: .06em;
+  opacity: .92;
+}
 .cover-seal { position: absolute; top: 52%; left: 50%; width: 12%; transform: translateX(-50%); filter: drop-shadow(0 4px 4px #38222052); }
 .paper-panel--upper .paper-face::after {
   content: '';
