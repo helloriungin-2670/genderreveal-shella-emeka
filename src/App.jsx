@@ -91,11 +91,13 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
       return
     }
     setSubmitting(true)
+    const guessNote = guess === 'boy' ? 'Tebakan: Boy' : guess === 'girl' ? 'Tebakan: Girl' : '-'
     const record = {
       uid: guest.uid || '',
       attendance,
       name: cleanName,
       guess: guess || null,
+      notes: guessNote,
       invitedAs: guest.name || defaultGuest,
       submittedAt: new Date().toISOString(),
     }

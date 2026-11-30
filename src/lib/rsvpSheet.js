@@ -46,12 +46,19 @@ export async function fetchRemoteRsvp(uid, endpointUrl) {
     if (!res.ok) return null
     const data = await res.json()
     if (!data?.found) return null
+    let parsedGuess = data.guess || null
+    if (!parsedGuess && data.notes) {
+      const n = String(data.notes).toLowerCase()
+      if (/\bboy\b/.test(n)) parsedGuess = 'boy'
+      else if (/\bgirl\b/.test(n)) parsedGuess = 'girl'
+    }
     const record = data.attendance
       ? {
           uid: data.uid || uid,
           name: data.name || '',
           attendance: data.attendance,
-          guess: data.guess || null,
+          guess: parsedGuess,
+          notes: data.notes || '',
           submittedAt: data.submittedAt || '',
         }
       : null
