@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useState } from 'react'
-import { preload } from 'react-dom'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal, preload } from 'react-dom'
 import { Envelope } from './components/Envelope.jsx'
 import { Diorama } from './components/Diorama.jsx'
 import { PaperCutoutFilter } from './components/PaperCutoutFilter.jsx'
@@ -39,15 +39,15 @@ function MusicButton({ isPlaying, visible, onToggle }) {
   )
 }
 
-function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
+function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest, modalOpen, onModalOpenChange }) {
   const [saved, setSaved] = useState(() => readSavedRsvp(guest.uid))
-  const [modalOpen, setModalOpen] = useState(false)
   const initialPrefill = guest.hasCustomName ? guest.name : ''
   const [attendance, setAttendance] = useState(() => saved?.attendance ?? '')
   const [guestName, setGuestName] = useState(() => saved?.name ?? initialPrefill)
   const [guess, setGuess] = useState(() => saved?.guess ?? '')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const backdropPressedRef = useRef(false)
 
   useEffect(() => {
     if (!remoteRecord) return
@@ -69,13 +69,29 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
       setGuestName(initialPrefill)
     }
     setError('')
-    setModalOpen(true)
+    backdropPressedRef.current = false
+    onModalOpenChange(true)
   }
 
   const closeModal = (event) => {
     event?.stopPropagation()
-    setModalOpen(false)
+    backdropPressedRef.current = false
+    onModalOpenChange(false)
     setError('')
+    try { window.scrollTo(0, 0) } catch {}
+  }
+
+  const handleBackdropPointerDown = (event) => {
+    event.stopPropagation()
+    backdropPressedRef.current = event.target === event.currentTarget
+  }
+
+  const handleBackdropClick = (event) => {
+    event.stopPropagation()
+    if (backdropPressedRef.current && event.target === event.currentTarget) {
+      closeModal(event)
+    }
+    backdropPressedRef.current = false
   }
 
   const handleSubmit = async (event) => {
@@ -102,11 +118,20 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
       submittedAt: new Date().toISOString(),
     }
     await submitRsvpRecord(record, rsvpEndpoint)
-    if (window.ttq) window.ttq.track('CompleteRegistration', { content_name: 'RSVP' })
-    if (window.fbq) window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' })
+    try {
+      if (typeof window.ttq?.track === 'function') {
+        window.ttq.track('CompleteRegistration', { content_name: 'RSVP' })
+      }
+      if (typeof window.fbq === 'function') {
+        window.fbq('track', 'CompleteRegistration', { content_name: 'RSVP' })
+      }
+    } catch {
+      // Ignore analytics errors from ad blockers.
+    }
     setSaved(record)
     setSubmitting(false)
-    setModalOpen(false)
+    backdropPressedRef.current = false
+    onModalOpenChange(false)
     setError('')
   }
 
@@ -150,119 +175,126 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
         )}
       </div>
 
-      {modalOpen && visible ? (
-        <div
-          className="rsvp-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="rsvp-modal-heading"
-          onClick={closeModal}
-          onPointerDown={stop}
-        >
-          <form
-            className="rsvp-modal-card"
-            onClick={stop}
-            onSubmit={handleSubmit}
-            noValidate
-          >
-            <div className="rsvp-form-head">
-              <h2 id="rsvp-modal-heading" className="rsvp-form-title">{copy.triggerLabel}</h2>
-              <button
-                type="button"
-                className="rsvp-close-btn"
-                aria-label="Tutup"
-                onClick={closeModal}
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="rsvp-field">
-              <span className="rsvp-field-label">{copy.question}</span>
-              <div className="rsvp-dock-buttons" role="group" aria-label={copy.question}>
-                <button
-                  type="button"
-                  className={`rsvp-btn rsvp-btn--yes${attendance === 'hadir' ? ' rsvp-btn--active' : ''}`}
-                  aria-pressed={attendance === 'hadir'}
-                  onClick={() => { setAttendance('hadir'); setError('') }}
-                >
-                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M3.2 8.4 6.5 11.6 12.8 4.6" />
-                  </svg>
-                  <span>{copy.yesLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`rsvp-btn rsvp-btn--no${attendance === 'tidak' ? ' rsvp-btn--active' : ''}`}
-                  aria-pressed={attendance === 'tidak'}
-                  onClick={() => { setAttendance('tidak'); setError('') }}
-                >
-                  <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
-                  </svg>
-                  <span>{copy.noLabel}</span>
-                </button>
-              </div>
-            </div>
-
-            <label className="rsvp-field">
-              <span className="rsvp-field-label">{copy.nameLabel}</span>
-              <input
-                type="text"
-                className="rsvp-input"
-                value={guestName}
-                placeholder={copy.namePlaceholder}
-                maxLength={60}
-                autoComplete="name"
-                onChange={(event) => {
-                  setGuestName(event.target.value)
-                  if (error) setError('')
-                }}
-              />
-            </label>
-
-            <div className="rsvp-field">
-              <span className="rsvp-field-label">{copy.guessLabel}</span>
-              <div className="rsvp-guess-row" role="group" aria-label={copy.guessLabel}>
-                <button
-                  type="button"
-                  className={`rsvp-chip rsvp-chip--boy${guess === 'boy' ? ' rsvp-chip--active' : ''}`}
-                  aria-pressed={guess === 'boy'}
-                  onClick={() => setGuess((prev) => (prev === 'boy' ? '' : 'boy'))}
-                >
-                  {copy.boyLabel}
-                </button>
-                <button
-                  type="button"
-                  className={`rsvp-chip rsvp-chip--girl${guess === 'girl' ? ' rsvp-chip--active' : ''}`}
-                  aria-pressed={guess === 'girl'}
-                  onClick={() => setGuess((prev) => (prev === 'girl' ? '' : 'girl'))}
-                >
-                  {copy.girlLabel}
-                </button>
-              </div>
-            </div>
-
-            {copy.dresscodeLabel ? (
-              <p className="rsvp-dresscode">
-                <strong>{copy.dresscodeLabel}</strong>{' '}
-                Bisa pakai warna <span className="rsvp-dc--boy">{copy.dresscodeBlue}</span> atau{' '}
-                <span className="rsvp-dc--girl">{copy.dresscodePink}</span> {copy.dresscodeSuffix}
-              </p>
-            ) : null}
-
-            {error ? <p className="rsvp-error" role="alert">{error}</p> : null}
-
-            <button
-              type="submit"
-              className="rsvp-submit-btn"
-              disabled={submitting}
+      {modalOpen && visible
+        ? createPortal(
+            <div
+              className="rsvp-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="rsvp-modal-heading"
+              onClick={handleBackdropClick}
+              onPointerDown={handleBackdropPointerDown}
+              onTouchStart={stop}
             >
-              {submitting ? 'Mengirim…' : copy.submitLabel}
-            </button>
-          </form>
-        </div>
-      ) : null}
+              <form
+                className="rsvp-modal-card"
+                onClick={stop}
+                onPointerDown={stop}
+                onTouchStart={stop}
+                onSubmit={handleSubmit}
+                noValidate
+              >
+                <div className="rsvp-form-head">
+                  <h2 id="rsvp-modal-heading" className="rsvp-form-title">{copy.triggerLabel}</h2>
+                  <button
+                    type="button"
+                    className="rsvp-close-btn"
+                    aria-label="Tutup"
+                    onClick={closeModal}
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <div className="rsvp-field">
+                  <span className="rsvp-field-label">{copy.question}</span>
+                  <div className="rsvp-dock-buttons" role="group" aria-label={copy.question}>
+                    <button
+                      type="button"
+                      className={`rsvp-btn rsvp-btn--yes${attendance === 'hadir' ? ' rsvp-btn--active' : ''}`}
+                      aria-pressed={attendance === 'hadir'}
+                      onClick={() => { setAttendance('hadir'); setError('') }}
+                    >
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3.2 8.4 6.5 11.6 12.8 4.6" />
+                      </svg>
+                      <span>{copy.yesLabel}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`rsvp-btn rsvp-btn--no${attendance === 'tidak' ? ' rsvp-btn--active' : ''}`}
+                      aria-pressed={attendance === 'tidak'}
+                      onClick={() => { setAttendance('tidak'); setError('') }}
+                    >
+                      <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M4.2 4.2 11.8 11.8M11.8 4.2 4.2 11.8" />
+                      </svg>
+                      <span>{copy.noLabel}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <label className="rsvp-field">
+                  <span className="rsvp-field-label">{copy.nameLabel}</span>
+                  <input
+                    type="text"
+                    className="rsvp-input"
+                    value={guestName}
+                    placeholder={copy.namePlaceholder}
+                    maxLength={60}
+                    autoComplete="name"
+                    onChange={(event) => {
+                      setGuestName(event.target.value)
+                      if (error) setError('')
+                    }}
+                  />
+                </label>
+
+                <div className="rsvp-field">
+                  <span className="rsvp-field-label">{copy.guessLabel}</span>
+                  <div className="rsvp-guess-row" role="group" aria-label={copy.guessLabel}>
+                    <button
+                      type="button"
+                      className={`rsvp-chip rsvp-chip--boy${guess === 'boy' ? ' rsvp-chip--active' : ''}`}
+                      aria-pressed={guess === 'boy'}
+                      onClick={() => setGuess((prev) => (prev === 'boy' ? '' : 'boy'))}
+                    >
+                      {copy.boyLabel}
+                    </button>
+                    <button
+                      type="button"
+                      className={`rsvp-chip rsvp-chip--girl${guess === 'girl' ? ' rsvp-chip--active' : ''}`}
+                      aria-pressed={guess === 'girl'}
+                      onClick={() => setGuess((prev) => (prev === 'girl' ? '' : 'girl'))}
+                    >
+                      {copy.girlLabel}
+                    </button>
+                  </div>
+                </div>
+
+                {copy.dresscodeLabel ? (
+                  <p className="rsvp-dresscode">
+                    <strong>{copy.dresscodeLabel}</strong>{' '}
+                    {copy.dresscodePrefix}{' '}
+                    <span className="rsvp-dc--boy">{copy.dresscodeBlue}</span> atau{' '}
+                    <span className="rsvp-dc--girl">{copy.dresscodePink}</span> {copy.dresscodeSuffix}
+                  </p>
+                ) : null}
+
+                {error ? <p className="rsvp-error" role="alert">{error}</p> : null}
+
+                <button
+                  type="submit"
+                  className="rsvp-submit-btn"
+                  disabled={submitting}
+                >
+                  {submitting ? 'Mengirim…' : copy.submitLabel}
+                </button>
+              </form>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   )
 }
@@ -272,7 +304,8 @@ export function App() {
   preload(design.cover.art, { as: 'image' })
   preload(design.cover.grain, { as: 'image' })
 
-  const { stageRef, backRef, floorRef, opened, toggle } = usePaperFold()
+  const [modalOpen, setModalOpen] = useState(false)
+  const { stageRef, backRef, floorRef, opened, toggle } = usePaperFold({ locked: modalOpen })
   const bgm = useBackgroundAudio()
   const initialGuest = useMemo(
     () => readGuestFromUrl(content.envelope.defaultGuest),
@@ -297,6 +330,7 @@ export function App() {
   const label = opened ? content.envelope.closeLabel : content.envelope.openLabel
 
   const handleToggle = () => {
+    if (modalOpen) return
     if (!opened) {
       bgm.play()
     } else {
@@ -310,6 +344,7 @@ export function App() {
       className="invitation-preview puc-root invitation-preview--gender-reveal"
       ref={stageRef}
       data-fold="closed"
+      data-modal-open={modalOpen ? 'true' : undefined}
       style={{ '--paper-outline-filter': `url("#${paperFilterId}")` }}
     >
       <PaperCutoutFilter id={paperFilterId} />
@@ -317,7 +352,14 @@ export function App() {
       <div className="preview-ambient" style={atlasStyle(design.backdrop.art, design.backdrop.crop)} />
       <Diorama design={design} content={content} open={opened} backRef={backRef} floorRef={floorRef} />
       <Envelope config={design.cover} content={content.envelope} guestName={guest.name} />
-      <button className="preview-toggle" type="button" aria-label={label} aria-expanded={opened} onClick={handleToggle} />
+      <button
+        className="preview-toggle"
+        type="button"
+        aria-label={label}
+        aria-expanded={opened}
+        disabled={modalOpen}
+        onClick={handleToggle}
+      />
       <MusicButton isPlaying={bgm.isPlaying} visible={opened} onToggle={bgm.toggle} />
       <RsvpSection
         visible={opened}
@@ -325,6 +367,8 @@ export function App() {
         guest={guest}
         remoteRecord={remoteRecord}
         defaultGuest={content.envelope.defaultGuest}
+        modalOpen={modalOpen}
+        onModalOpenChange={setModalOpen}
       />
     </main>
   )

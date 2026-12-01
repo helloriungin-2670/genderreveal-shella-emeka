@@ -122,16 +122,27 @@ function fit(stage, back, floor, current) {
   paint(stage, current.cache, current.progress, current.paperAngle, current.backAngle)
 }
 
-export function usePaperFold() {
+function isTextInputFocused() {
+  const active = document.activeElement
+  if (!active) return false
+  const tag = active.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable
+}
+
+export function usePaperFold({ locked = false } = {}) {
   const stageRef = useRef(null)
   const backRef = useRef(null)
   const floorRef = useRef(null)
+  const lockedRef = useRef(locked)
+  lockedRef.current = locked
   const animation = useRef({ progress: 0, paperAngle: -90, backAngle: 90, target: 0, frame: null, cache: {} })
   const [opened, setOpened] = useState(false)
 
   useLayoutEffect(() => {
     const stage = stageRef.current
     const measure = () => {
+      // Freeze diorama layout when RSVP modal is open or mobile keyboard is active so typing never triggers resize glitches.
+      if (lockedRef.current || isTextInputFocused()) return
       const current = animation.current
       if (!Number.isFinite(current.backAngle)) current.backAngle = 90 * (1 - backdropOpenAt(current.progress))
       fit(stage, backRef.current, floorRef.current, current)

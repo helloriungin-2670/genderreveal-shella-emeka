@@ -6,7 +6,12 @@
   text-rendering: optimizeLegibility;
 }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 button, input { font: inherit; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid #8d6e53; outline-offset: 3px; }
 
@@ -387,6 +392,9 @@ button, input { font: inherit; -webkit-tap-highlight-color: transparent; }
   cursor: pointer;
 }
 [data-fold="open"] .preview-toggle { z-index: 1; }
+[data-modal-open="true"] .preview-toggle { pointer-events: none; }
+[data-modal-open="true"] .artwork-sway,
+[data-modal-open="true"] .music-toggle--playing::after { animation-play-state: paused; }
 .preview-toggle:focus-visible { outline-offset: -4px; }
 
 /* Subtle top-right music pause/play button */
@@ -536,14 +544,16 @@ button, input { font: inherit; -webkit-tap-highlight-color: transparent; }
 /* Clean Elegant White RSVP modal overlay */
 .rsvp-modal-backdrop {
   position: fixed;
-  z-index: 6;
+  z-index: 50;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: #3d312659;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  /* Avoid backdrop-filter blur over preserve-3d layers so iOS Safari never drops or crashes WebKit GPU tiles when keyboard opens */
+  background: rgba(54, 41, 29, 0.56);
   animation: rsvp-fade-in 200ms ease both;
 }
 @keyframes rsvp-fade-in {
@@ -551,7 +561,9 @@ button, input { font: inherit; -webkit-tap-highlight-color: transparent; }
   to { opacity: 1; }
 }
 .rsvp-modal-card {
-  width: min(326px, 100%);
+  width: min(334px, 100%);
+  margin: auto;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -648,13 +660,14 @@ button, input { font: inherit; -webkit-tap-highlight-color: transparent; }
 }
 .rsvp-input {
   width: 100%;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid #d4c4b0;
   background: #ffffff;
   color: #4a3a2c;
-  font-size: 13px;
+  /* 16px prevents iOS/mobile browser auto-zoom & keyboard viewport jumps on focus */
+  font-size: 16px;
 }
 .rsvp-input::placeholder { color: #ad9b88; }
 .rsvp-input:focus {
