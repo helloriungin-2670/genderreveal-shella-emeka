@@ -243,6 +243,14 @@ function RsvpSection({ visible, copy, guest, remoteRecord, defaultGuest }) {
               </div>
             </div>
 
+            {copy.dresscodeLabel ? (
+              <p className="rsvp-dresscode">
+                <strong>{copy.dresscodeLabel}</strong>{' '}
+                Bisa pakai warna <span className="rsvp-dc--boy">{copy.dresscodeBlue}</span> atau{' '}
+                <span className="rsvp-dc--girl">{copy.dresscodePink}</span> {copy.dresscodeSuffix}
+              </p>
+            ) : null}
+
             {error ? <p className="rsvp-error" role="alert">{error}</p> : null}
 
             <button
